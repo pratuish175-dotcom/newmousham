@@ -2,6 +2,8 @@ import express from "express";
 import dotenv from "dotenv";
 import mongoose from "mongoose";
 import cors from "cors";
+import path from "path";
+import { fileURLToPath } from "url";
 
 // ROUTES
 import authRoutes from "./src/routes/auth.js";
@@ -13,9 +15,18 @@ dotenv.config();
 const app = express();
 
 /* ================= MIDDLEWARE ================= */
-app.use(cors());
+app.use(cors({
+  origin: ["http://localhost:3000", process.env.FRONTEND_URL],
+  credentials: true
+}));
+
 app.use(express.json({ limit: "10mb" }));
 app.use(express.urlencoded({ extended: true, limit: "10mb" }));
+
+/* ================= STATIC UPLOADS FOLDER ================= */
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+app.use("/uploads", express.static(path.join(__dirname, "uploads")));
 
 /* ================= ROUTES ================= */
 app.use("/api/auth", authRoutes);
@@ -25,28 +36,17 @@ app.use("/api/orders", orderRoutes);
 
 /* ================= TEST ================= */
 app.get("/api/test", (req, res) => {
-  res.json({ success: true, message: "API WORKING ON VERCEL" });
+  res.json({ success: true, message: "API WORKING ON RENDER" });
 });
 
 /* ================= DATABASE ================= */
-let isConnected = false;
-async function connectDB() {
-  if (isConnected) return;
+mongoose
+  .connect(process.env.MONGO_URI)
+  .then(() => console.log("⚡ MongoDB connected"))
+  .catch((err) => console.error("MongoDB error ❌:", err.message));
 
-  try {
-    await mongoose.connect(process.env.MONGO_URI);
-    isConnected = true;
-    console.log("MongoDB connected ✔");
-  } catch (err) {
-    console.error("MongoDB error ❌:", err.message);
-  }
-}
-
-app.use(async (req, res, next) => {
-  await connectDB();
-  next();
-});
-
-/* ================= EXPORT HANDLER ================= */
-// Vercel will use this instead of app.listen()
-export default app;
+/* ================= START SERVER ================= */
+const PORT = process.env.PORT || 5000;
+app.listen(PORT, () =>
+  console.log(`🚀 Server running on port ${PORT}`)
+);
