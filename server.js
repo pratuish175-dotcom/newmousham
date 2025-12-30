@@ -1,13 +1,13 @@
-const express = require("express");
-const dotenv = require("dotenv");
-const mongoose = require("mongoose");
-const cors = require("cors");
+import express from "express";
+import dotenv from "dotenv";
+import mongoose from "mongoose";
+import cors from "cors";
 
 // ROUTES
-const authRoutes = require("./src/routes/auth");
-const adminRoutes = require("./src/routes/admin");
-const adminProductRoutes = require("./src/routes/adminProduct");
-const orderRoutes = require("./src/routes/orders");
+import authRoutes from "./src/routes/auth.js";
+import adminRoutes from "./src/routes/admin.js";
+import adminProductRoutes from "./src/routes/adminProduct.js";
+import orderRoutes from "./src/routes/orders.js";
 
 dotenv.config();
 const app = express();
@@ -28,30 +28,25 @@ app.get("/api/test", (req, res) => {
   res.json({ success: true, message: "API WORKING ON VERCEL" });
 });
 
-/* ================= MONGO DB ================= */
+/* ================= DATABASE ================= */
 let isConnected = false;
 async function connectDB() {
   if (isConnected) return;
+
   try {
-    await mongoose.connect(process.env.MONGO_URI, {
-      useNewUrlParser: true,
-      useUnifiedTopology: true,
-    });
+    await mongoose.connect(process.env.MONGO_URI);
     isConnected = true;
-    console.log("MongoDB connected");
+    console.log("MongoDB connected ✔");
   } catch (err) {
-    console.error("MongoDB error:", err.message);
+    console.error("MongoDB error ❌:", err.message);
   }
 }
 
-// Connect DB before every request
 app.use(async (req, res, next) => {
   await connectDB();
   next();
 });
 
-/* ================= EXPORT FOR VERCEL ================= */
-// Do NOT use app.listen()
-// DO NOT USE ES6 export default
-
-module.exports = app;
+/* ================= EXPORT HANDLER ================= */
+// Vercel will use this instead of app.listen()
+export default app;
